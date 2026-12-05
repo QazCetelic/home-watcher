@@ -5,7 +5,7 @@ use crate::standard_dirs::StandardDirectories;
 use crate::user_env::UserEnvironment;
 use std::fs::OpenOptions;
 use std::io::BufRead;
-use std::os::unix::fs::chown;
+use std::os::unix::fs::fchown;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::process::Command;
@@ -58,16 +58,21 @@ pub fn create_db_file(std_dirs: &StandardDirectories) -> String {
     let db_path = get_db_path(&std_dirs);
     info!("Opening database at {db_path:?}");
 
-    OpenOptions::new()
+    let file = OpenOptions::new()
         .write(true)
         .create(true)
         .open(&db_path)
         .expect("Failed to open DB file");
-    
+
+    let opened = file.metadata().expect("Failed to stat DB file");
+    if std::fs::symlink_metadata(&db_path).expect("Failed to stat DB path").ino() != opened.ino() {
+        panic!("Refusing to use symlinked or changed database file at {db_path:?}");
+    }
+
     let home_metadata = std::fs::metadata(std_dirs.home()).expect("Failed to stat home directory");
     let uid = home_metadata.uid();
     let gid = home_metadata.gid();
-    if let Err(e) = chown(&db_path, Some(uid), Some(gid)) {
+    if let Err(e) = fchown(&file, Some(uid), Some(gid)) {
         error!("Failed to set ownership of DB file at {db_path:?} to UID {uid}:{gid}, error: {e:?}");
     }
 

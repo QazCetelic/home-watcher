@@ -61,7 +61,7 @@ Note: Common user directories like `Documents`, `Downloads`, `Pictures`, `Videos
 2. **Install the binary**  
    Move the binary to a directory in your `PATH`, such as `/usr/local/bin`:
    ```bash
-   sudo mv target/release/home-watcher /usr/local/bin/
+   sudo install -o root -g root -m 0755 target/release/home-watcher /usr/local/bin/home-watcher
    ```
    
 3. **(Optional) Install the systemd service to automatically start it on startup**  
